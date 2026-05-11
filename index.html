@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pharmacy Handover System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">PHS</div>
+      <div>
+        <h1>Pharmacy Handover System</h1>
+        <div class="subtitle">Pharmacy-focused digital handover</div>
+      </div>
+    </div>
+    <div>
+      <button id="exportCsvBtn" class="btn ghost">Export CSV</button>
+      <button id="printSummaryBtn" class="btn ghost">Print Summary</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dashboard/Quick stats -->
+    <div class="dashboard" id="dashboard" style="display:none; margin-bottom:20px;">
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-content">
+          <div class="stat-label">Active Notes</div>
+          <div class="stat-number" id="statActive">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-content">
+          <div class="stat-label">Escalated</div>
+          <div class="stat-number" id="statEscalated">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏰</div>
+        <div class="stat-content">
+          <div class="stat-label">Overdue</div>
+          <div class="stat-number" id="statOverdue">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-content">
+          <div class="stat-label">Completed</div>
+          <div class="stat-number" id="statCompleted">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-content">
+          <div class="stat-label">Team Members</div>
+          <div class="stat-number" id="statTeam">0</div>
+        </div>
+      </div>
+      <div class="stat-card shift-badge">
+        <div class="stat-icon">🕐</div>
+        <div class="stat-content">
+          <div class="stat-label">Current Shift</div>
+          <div class="stat-time" id="currentTime">--:--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <aside class="card sidebar">
+        <!-- User Management Section -->
+        <div class="user-section">
+          <div class="user-header" style="background:rgba(0,94,184,0.08);padding:12px;border-radius:8px;margin-bottom:12px;">
+            <div style="font-weight:600;margin-bottom:8px;">👤 Current User</div>
+            <div id="userDisplay" style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:4px;">
+              <div id="userDisplayName">Guest</div>
+            </div>
+            <div id="userDisplayRole" style="font-size:12px;color:var(--muted);">Role: Guest</div>
+          </div>
+          
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
+            <button id="createUserBtn" class="btn ghost" title="Create a new user profile">➕ New User</button>
+            <button id="editUserBtn" class="btn ghost" title="Edit current user">✏️ Edit</button>
+          </div>
+          
+          <div style="display:flex;gap:6px;margin-bottom:12px;">
+            <select id="userSwitch" style="flex:1;padding:6px;border-radius:6px;border:1px solid var(--border);background:white;font-size:12px;cursor:pointer;">
+              <option value="">Switch User...</option>
+            </select>
+            <button id="deleteUserBtn" class="btn ghost" title="Delete user" style="color:#c8102e;">🗑️</button>
+          </div>
+          
+          <button id="viewTeamBtn" class="btn" style="width:100%;font-size:12px;">👥 Team Members</button>
+        </div>
+
+        <hr>
+        <div class="filters">
+          <label>Filter by status</label>
+          <select id="statusFilter">
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="in-progress">In progress</option>
+            <option value="completed">Completed</option>
+            <option value="escalated">Escalated</option>
+          </select>
+
+          <label>Filter by priority</label>
+          <select id="priorityFilter">
+            <option value="all">All</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+
+          <label>Category</label>
+          <select id="categoryFilter">
+            <option value="all">All</option>
+            <option>Prescription Follow-up</option>
+            <option>Delivery</option>
+            <option>Stock</option>
+            <option>Service</option>
+            <option>Admin</option>
+            <option>Clinical Alert</option>
+            <option>Till/Cash</option>
+            <option>Other</option>
+          </select>
+
+          <label style="margin-top:14px; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="showDashboard" style="width:16px;height:16px;cursor:pointer;">
+            Show dashboard
+          </label>
+
+          <div class="tips-container" style="margin-top:8px;">
+            <button id="tipsToggle" class="tips-toggle" title="Quick keyboard shortcuts">?</button>
+            <div id="tipsContent" class="tips-content" style="display:none; position:absolute; background:white; border:1px solid var(--border); border-radius:8px; padding:12px; margin-top:4px; z-index:1000; min-width:220px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">
+              <div style="font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:0.5px; margin-bottom:4px;">💡 Quick Tips</div>
+              <div style="font-size:12px; line-height:1.4; color:var(--muted);">
+                <p style="margin:0 0 2px 0;">✨ Press <strong>Ctrl+N</strong> to create a note</p>
+                <p style="margin:0">🔍 Press <strong>Ctrl+F</strong> to search</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="note-count">Notes: <span id="noteCount">0</span></div>
+          <label>Author</label>
+          <select id="authorFilter">
+            <option value="all">All</option>
+          </select>
+
+          <label>Date from / to</label>
+          <div style="display:flex;gap:6px;margin-top:2px">
+            <input type="date" id="dateFrom" />
+            <input type="date" id="dateTo" />
+          </div>
+        </div>
+
+        <hr>
+        <div>
+          <div class="log-header">
+            <div class="small">Audit Log</div>
+            <button id="clearLog" class="btn ghost">Clear</button>
+          </div>
+          <div class="log-list" id="auditLog"></div>
+        </div>
+      </aside>
+
+      <section>
+        <div class="card topbar">
+          <div class="search">
+            <input id="searchInput" placeholder="Search notes or patient ref...">
+            <div class="small">Showing: <span id="showing">all</span></div>
+          </div>
+          <div class="actions">
+            <button id="createNoteBtn" class="btn">+ Create Note</button>
+            <button id="clearAllBtn" class="btn ghost">Clear Notes</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="notes" id="notesGrid"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="modalTitle">Create Note</h3>
+        <div class="modal-content">
+          <label style="margin-top:12px;">Category</label>
+          <select id="noteCategory">
+            <option>Prescription Follow-up</option>
+            <option>Delivery</option>
+            <option>Stock</option>
+            <option>Service</option>
+            <option>Admin</option>
+            <option>Clinical Alert</option>
+            <option>Till/Cash</option>
+            <option>Other</option>
+          </select>
+          <div class="row">
+            <div class="col">
+              <label>Due date (optional)</label>
+              <input type="date" id="noteDueDate">
+            </div>
+            <div class="col">
+              <label>Location (optional)</label>
+              <input type="text" id="noteLocation" placeholder="e.g. Main counter">
+            </div>
+          </div>
+          <label style="margin-top:8px"><input type="checkbox" id="noteEscalate"> 🚨 Mark as escalated / clinical</label>
+          <div class="row">
+            <div class="col">
+              <label>Priority</label>
+              <select id="notePriority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div class="col">
+              <label>Patient ref / Rx ID (optional)</label>
+              <input type="text" id="notePatientRef" placeholder="e.g. ABC123">
+            </div>
+          </div>
+
+          <label>Message</label>
+          <textarea id="noteMessage" placeholder="Enter details of the handover note..."></textarea>
+
+          <div class="modal-actions">
+            <button id="saveNote" class="btn">💾 Save</button>
+            <button type="button" id="cancelNote" class="btn ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div class="modal-backdrop" id="userModalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="userModalTitle">Edit Profile</h3>
+        <div class="modal-content">
+          <label>Full Name</label>
+          <input type="text" id="userFullName" placeholder="e.g. Sarah Johnson">
+          
+          <label style="margin-top:12px;">Role</label>
+          <select id="userRoleSelect">
+            <option value="guest">Guest</option>
+            <option value="technician">Technician</option>
+            <option value="pharmacist">Pharmacist</option>
+            <option value="manager">Manager</option>
+          </select>
+
+          <label style="margin-top:12px;">Branch/Store</label>
+          <input type="text" id="userBranchSelect" placeholder="e.g. Main Store">
+
+          <label style="margin-top:12px;">GPhC Number (optional)</label>
+          <input type="text" id="userGphcInput" placeholder="e.g. 1234567">
+
+          <label style="margin-top:12px;">Employee ID (optional)</label>
+          <input type="text" id="userEmployeeId" placeholder="e.g. EMP001">
+
+          <label style="margin-top:12px;">Notes (optional)</label>
+          <textarea id="userNotes" placeholder="Personal notes..." style="height:60px;"></textarea>
+
+          <div class="modal-actions">
+            <button id="saveUserBtn" class="btn">💾 Save</button>
+            <button id="cancelUserBtn" class="btn ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Team Members Modal -->
+    <div class="modal-backdrop" id="teamModalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" style="width:600px">
+        <h3>👥 Team Members</h3>
+        <div class="modal-content">
+          <div id="teamList"></div>
+          <div style="display:flex;gap:8px;margin-top:16px;">
+            <button id="closeTeam" class="btn ghost" style="flex:1;">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
